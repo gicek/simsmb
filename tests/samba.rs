@@ -77,11 +77,27 @@ fn status<T: std::fmt::Debug>(result: simsmb::Result<T>) -> NtStatus {
     }
 }
 
-fn expected_signing(dialect: Dialect) -> SigningAlgorithm {
+fn expected_signing(dialect: Dialect, gmac: bool) -> SigningAlgorithm {
     match dialect {
         Dialect::Smb202 | Dialect::Smb210 => SigningAlgorithm::HmacSha256,
-        // Samba 4.25 does not implement AES-GMAC, so 3.1.1 also lands on AES-CMAC.
+        // The client offers AES-GMAC first, so 3.1.1 lands on it whenever the server implements it.
+        Dialect::Smb311 if gmac => SigningAlgorithm::AesGmac,
         _ => SigningAlgorithm::AesCmac,
+    }
+}
+
+/// Whether the server signs with AES-GMAC. Samba up to 4.24 does; 4.25 dropped it (it reused nonces across session
+/// binds) and answers a GMAC-only offer without a signing context, which means AES-CMAC: not offered, so the client
+/// must refuse. Anything else is a failure.
+async fn server_signs_with_gmac(env: &Env) -> bool {
+    let config = env.config(&[Dialect::Smb311]).with_signing_algorithms([SigningAlgorithm::AesGmac]);
+    match env.try_connect_to(env.port, config).await {
+        Ok(client) => {
+            assert_eq!(client.session().signing, SigningAlgorithm::AesGmac);
+            true
+        }
+        Err(Error::Unsupported(_)) => false,
+        Err(error) => panic!("GMAC-only connect: {error:?}"),
     }
 }
 
@@ -141,12 +157,13 @@ async fn round_trip(client: &mut LiveClient, share: &str, name: &str, len: usize
 #[ignore = "needs a live Samba server (scripts/samba-test.sh)"]
 async fn every_dialect_end_to_end() {
     let env = require_env!();
+    let gmac = server_signs_with_gmac(&env).await;
     for dialect in Dialect::ALL {
         let tag = format!("d{:04x}", dialect.revision());
         let mut client = env.connect(env.config(&[dialect])).await;
         let session = client.session();
         assert_eq!(session.dialect, dialect);
-        assert_eq!(session.signing, expected_signing(dialect), "{dialect}");
+        assert_eq!(session.signing, expected_signing(dialect, gmac), "{dialect}");
         assert_eq!(
             session.cipher,
             dialect.is_smb3().then_some(if dialect == Dialect::Smb311 { Cipher::Aes128Gcm } else { Cipher::Aes128Ccm })
@@ -346,12 +363,11 @@ async fn every_cipher() {
 #[ignore = "needs a live Samba server (scripts/samba-test.sh)"]
 async fn every_signing_algorithm() {
     let env = require_env!();
+    let gmac = server_signs_with_gmac(&env).await;
     for algorithm in [SigningAlgorithm::AesGmac, SigningAlgorithm::AesCmac, SigningAlgorithm::HmacSha256] {
         let config = env.config(&[Dialect::Smb311]).with_signing_algorithms([algorithm]);
         let result = env.try_connect_to(env.port, config).await;
-        if algorithm == SigningAlgorithm::AesGmac {
-            // Samba 4.25 no longer implements AES-GMAC signing (it reuses nonces across session binds) and answers
-            // without a signing context, which means AES-CMAC: not offered, so the client must refuse.
+        if algorithm == SigningAlgorithm::AesGmac && !gmac {
             assert!(matches!(result, Err(Error::Unsupported(_))), "{result:?}");
             continue;
         }

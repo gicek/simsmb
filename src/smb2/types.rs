@@ -382,10 +382,13 @@ mod tests {
         let st = t.to_system_time().unwrap();
         assert_eq!(st.duration_since(UNIX_EPOCH).unwrap().as_secs(), 1_435_184_301);
         assert_eq!(FileTime::from_system_time(st), Some(t));
-        // Before 1970, truncated towards the past.
+        // Before 1970, truncated towards the past. `SystemTime` has nanosecond precision on Unix but 100 ns on
+        // Windows, where subtracting 1 s 50 ns lands exactly on a tick, so derive the expected tick from what it holds.
         let before = UNIX_EPOCH - Duration::new(1, 50);
+        let back = UNIX_EPOCH.duration_since(before).unwrap().as_nanos().div_ceil(100);
         let ft = FileTime::from_system_time(before).unwrap();
-        assert_eq!(ft.raw(), FileTime::UNIX_EPOCH - 10_000_001);
+        assert_eq!(ft.raw(), FileTime::UNIX_EPOCH - u64::try_from(back).unwrap());
+        assert!(back == 10_000_001 || (cfg!(windows) && back == 10_000_000), "{back}");
         assert!(ft.to_system_time().unwrap() <= before);
         // Special and out-of-range values.
         assert_eq!(FileTime::from_raw(u64::MAX).to_system_time(), None);
