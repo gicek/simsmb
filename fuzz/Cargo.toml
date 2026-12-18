@@ -1,0 +1,133 @@
+[package]
+name = "simsmb-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+# Keep cargo from walking the corpus while fuzzers write to it.
+include = ["/Cargo.toml", "/fuzz_targets"]
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+simsmb = { path = "..", features = ["fuzzing"] }
+
+# A separate workspace, as cargo-fuzz expects.
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "smb2_response"
+path = "fuzz_targets/smb2_response.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "smb2_request"
+path = "fuzz_targets/smb2_request.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "directory"
+path = "fuzz_targets/directory.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "transform"
+path = "fuzz_targets/transform.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "signature"
+path = "fuzz_targets/signature.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ntlm_challenge"
+path = "fuzz_targets/ntlm_challenge.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ntlm_authenticate"
+path = "fuzz_targets/ntlm_authenticate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "spnego"
+path = "fuzz_targets/spnego.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rpc_reassembler"
+path = "fuzz_targets/rpc_reassembler.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "srvsvc_response"
+path = "fuzz_targets/srvsvc_response.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "srvsvc_server"
+path = "fuzz_targets/srvsvc_server.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "framing"
+path = "fuzz_targets/framing.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "client_session"
+path = "fuzz_targets/client_session.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "client_proxy"
+path = "fuzz_targets/client_proxy.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "server_session"
+path = "fuzz_targets/server_session.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "server_signed"
+path = "fuzz_targets/server_signed.rs"
+test = false
+doc = false
+bench = false

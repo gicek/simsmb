@@ -1,0 +1,7 @@
+/target
+/fuzz/target
+/fuzz/corpus
+/fuzz/artifacts
+.DS_Store
+/scripts/record-vectors/client/target
+/scripts/record-vectors/client/Cargo.lock

@@ -1,0 +1,63 @@
+[package]
+name = "simsmb"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Sans-IO SMB 2.0.2–3.1.1 client with NTLMv2, signing and encryption over a caller-provided transport"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/gicek/simsmb"
+documentation = "https://docs.rs/simsmb"
+readme = "README.md"
+keywords = ["smb", "smb2", "smb3", "ntlm", "sans-io"]
+categories = ["network-programming", "filesystem"]
+# testdata/ (Windows-only test vectors from third-party captures) and scripts/ are deliberately left out.
+include = ["/src", "/tests", "/examples", "/docs", "/CONTRIBUTING.md", "/SECURITY.md", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE", "!.DS_Store"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[features]
+default = ["getrandom"]
+# `SystemEnvironment`: operating-system randomness and the system clock.
+getrandom = ["dep:getrandom"]
+# In-memory SMB server for tests (`simsmb::testing`).
+testing = []
+# Entry points for cargo-fuzz (`simsmb::fuzzing`, hidden). Not a stable API.
+fuzzing = ["testing"]
+
+[dependencies]
+aes = "0.9.2"
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
+ccm = { version = "0.6.1", default-features = false, features = ["alloc"] }
+cmac = { version = "0.8.0", features = ["zeroize"] }
+getrandom = { version = "0.4.3", optional = true }
+hmac = { version = "0.13.0", features = ["zeroize"] }
+md-5 = { version = "0.11.0", features = ["zeroize"] }
+md4 = { version = "0.11.0", features = ["zeroize"] }
+rc4 = { version = "0.2.0", features = ["zeroize"] }
+sha2 = { version = "0.11.0", features = ["zeroize"] }
+subtle = "2.6.1"
+thiserror = "2.0.21"
+zeroize = "1.9.0"
+
+[dev-dependencies]
+simsmb = { path = ".", features = ["testing"] }
+tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.rustdoc]
+broken_intra_doc_links = "warn"
+private_intra_doc_links = "warn"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+must_use_candidate = "warn"
+missing_errors_doc = "warn"
