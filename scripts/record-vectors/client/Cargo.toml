@@ -1,0 +1,15 @@
+# Recording client for scripts/record-vectors/record.sh: drives simsmb's own client against Samba. Not published,
+# not part of the simsmb package or its tests.
+[package]
+name = "simsmb-record-client"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+simsmb = { path = "../../.." }
+tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt-multi-thread"] }
+
+# A separate workspace, so the simsmb package does not adopt this directory.
+[workspace]
+members = ["."]
